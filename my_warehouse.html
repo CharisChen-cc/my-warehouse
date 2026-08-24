@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>💄 Charis的小库房</title>
+    <!-- 引入 SheetJS (Excel) 和 Chart.js (图表) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        /* ===== 全局样式 ===== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", "PingFang SC", Roboto, "Helvetica Neue", sans-serif;
+            background: #f9f5f2;
+            padding: 24px;
+            color: #3e3a39;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-weight: 400;
+            font-size: 28px;
+            color: #6b4e4a;
+            border-bottom: 2px solid #e6d6d0;
+            padding-bottom: 12px;
+            margin-bottom: 24px;
+            letter-spacing: 1px;
+        }
+        h1 span {
+            font-weight: 300;
+            font-size: 20px;
+            color: #b29188;
+        }
+
+        /* 添加表单 */
+        .form-area {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 24px 28px;
+            box-shadow: 0 8px 24px rgba(120, 80, 70, 0.08);
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 16px 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 120px;
+            min-width: 90px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #7a6a65;
+            margin-bottom: 4px;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 10px 14px;
+            border: 1px solid #e2d4cf;
+            border-radius: 40px;
+            font-size: 15px;
+            background: #fdfbfa;
+            transition: 0.2s;
+            outline: none;
+            width: 100%;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #c7a79b;
+            box-shadow: 0 0 0 3px rgba(199, 167, 155, 0.25);
+            background: #fff;
+        }
+
+        .form-group input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        .form-group input[type="number"]::-webkit-outer-spin-button,
+        .form-group input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .btn-add {
+            background: #c7a79b;
+            border: none;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            padding: 10px 32px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            height: 44px;
+            align-self: flex-end;
+        }
+
+        .btn-add:hover {
+            background: #b08b7e;
+            transform: scale(1.01);
+            box-shadow: 0 4px 12px rgba(183, 140, 124, 0.3);
+        }
+
+        /* 工具按钮组 (导入/导出/图表) */
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            flex-wrap: wrap;
+        }
+
+        .btn-tool {
+            background: #f0e8e4;
+            border: none;
+            color: #5f4b45;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 10px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.15s;
+            height: 44px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-tool:hover {
+            background: #e2d6d0;
+            color: #3e2e2a;
+        }
+        .btn-tool.primary {
+            background: #c7a79b;
+            color: white;
+        }
+        .btn-tool.primary:hover {
+            background: #b08b7e;
+        }
+
+        /* ===== 筛选 + 搜索区域 ===== */
+        .filter-area {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 16px 24px;
+            box-shadow: 0 4px 16px rgba(120, 80, 70, 0.06);
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 14px 20px;
+        }
+
+        .filter-area .filter-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 110px;
+            min-width: 80px;
+        }
+
+        .filter-area .filter-group label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #8a7973;
+            margin-bottom: 3px;
+        }
+
+        .filter-area .filter-group select,
+        .filter-area .filter-group input {
+            padding: 8px 14px;
+            border: 1px solid #e2d4cf;
+            border-radius: 40px;
+            font-size: 14px;
+            background: #fdfbfa;
+            outline: none;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .filter-area .filter-group input {
+            cursor: text;
+        }
+
+        .filter-area .filter-group select:focus,
+        .filter-area .filter-group input:focus {
+            border-color: #c7a79b;
+            box-shadow: 0 0 0 3px rgba(199, 167, 155, 0.2);
+        }
+
+        .filter-area .btn-clear-filter {
+            background: #f0e8e4;
+            border: none;
+            color: #5f4b45;
+            font-size: 14px;
+            padding: 8px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.15s;
+            height: 40px;
+            align-self: flex-end;
+            white-space: nowrap;
+        }
+
+        .filter-area .btn-clear-filter:hover {
+            background: #e2d6d0;
+            color: #3e2e2a;
+        }
+
+        /* ===== 统计和视图切换 ===== */
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .stats {
+            font-size: 15px;
+            color: #6b5a55;
+            background: #f4edeb;
+            padding: 6px 20px;
+            border-radius: 40px;
+        }
+        .stats span {
+            font-weight: 600;
+            color: #4d3a36;
+        }
+        .stats .filtered-info {
+            font-weight: 400;
+            color: #8a7973;
+            margin-left: 6px;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 6px;
+        }
+
+        .view-toggle button {
+            background: #f0e8e4;
+            border: 2px solid transparent;
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.15s;
+            color: #5f4b45;
+        }
+        .view-toggle button:hover {
+            background: #e2d6d0;
+        }
+        .view-toggle button.active {
+            background: #c7a79b;
+            color: white;
+            border-color: #b08b7e;
+        }
+
+        /* ===== 图表区域 ===== */
+        .chart-section {
+            display: none;
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 24px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 16px rgba(140, 100, 85, 0.08);
+            border: 1px solid #f0e7e3;
+        }
+
+        .chart-section.active {
+            display: block;
+        }
+
+        .chart-section .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .chart-section .chart-header h3 {
+            font-weight: 400;
+            color: #6b4e4a;
+            font-size: 20px;
+        }
+
+        .chart-section .chart-header button {
+            background: none;
+            border: 1px solid #e2d4cf;
+            padding: 6px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            color: #5f4b45;
+            transition: 0.15s;
+        }
+
+        .chart-section .chart-header button:hover {
+            background: #f0e8e4;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .chart-box {
+            background: #fdfbfa;
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid #f0e7e3;
+        }
+
+        .chart-box h4 {
+            font-weight: 400;
+            color: #5f4b45;
+            text-align: center;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .chart-box canvas {
+            max-height: 220px;
+            max-width: 100%;
+        }
+
+        /* ===== 卡片视图 ===== */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 20px 18px 18px;
+            box-shadow: 0 4px 16px rgba(140, 100, 85, 0.08);
+            transition: 0.2s;
+            border: 1px solid #f0e7e3;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 28px rgba(140, 100, 85, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .card.warning {
+            background: #ffeae8;
+            border-color: #f5c2bb;
+        }
+
+        .card .name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #3e2e2a;
+            margin-bottom: 2px;
+        }
+
+        .card .meta-line {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+            font-size: 13px;
+            color: #8a7973;
+            margin-bottom: 4px;
+        }
+        .card .meta-line .brand {
+            color: #6b5a55;
+            font-weight: 500;
+        }
+        .card .meta-line .subcategory {
+            background: #f0e8e4;
+            padding: 0 10px;
+            border-radius: 20px;
+            color: #7a6a65;
+        }
+
+        .card .category {
+            font-size: 13px;
+            color: #b29188;
+            background: #f3edeb;
+            display: inline-block;
+            padding: 2px 14px;
+            border-radius: 30px;
+            margin-bottom: 4px;
+            align-self: flex-start;
+        }
+
+        .card .remark {
+            font-size: 13px;
+            color: #9a8780;
+            margin-bottom: 4px;
+            word-break: break-all;
+            border-left: 3px solid #e6d6d0;
+            padding-left: 8px;
+            min-height: 18px;
+        }
+
+        .card .capacity {
+            font-size: 13px;
+            color: #7a8b8a;
+            background: #eef4f2;
+            padding: 0 12px;
+            border-radius: 20px;
+            align-self: flex-start;
+            margin-bottom: 4px;
+        }
+
+        .card .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+            margin: 4px 0;
+            color: #4f423f;
+        }
+
+        .card .info-row .label {
+            color: #8a7973;
+        }
+
+        .card .days-row {
+            font-size: 14px;
+            color: #6b7b8a;
+            background: #f0f4f8;
+            padding: 2px 10px;
+            border-radius: 20px;
+            align-self: flex-start;
+            margin-top: 2px;
+        }
+
+        .card .status-badge {
+            font-size: 12px;
+            background: #e8e0db;
+            padding: 2px 12px;
+            border-radius: 30px;
+            color: #5f4b45;
+            align-self: flex-start;
+            margin-bottom: 4px;
+        }
+
+        .card .quantity-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 12px 0 6px;
+        }
+
+        .card .quantity-area .qty {
+            font-size: 28px;
+            font-weight: 600;
+            color: #3e2e2a;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .card .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .card .btn-group button {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid #dacfcb;
+            background: #f9f5f2;
+            font-size: 20px;
+            font-weight: 300;
+            color: #5f4b45;
+            cursor: pointer;
+            transition: 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .card .btn-group button:hover {
+            background: #e8dbd6;
+            border-color: #bea69d;
+        }
+
+        .card .btn-group button:active {
+            transform: scale(0.94);
+        }
+
+        .card .warning-badge {
+            color: #bf4b3a;
+            font-weight: 600;
+            font-size: 14px;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(191, 75, 58, 0.08);
+            padding: 4px 12px;
+            border-radius: 30px;
+            align-self: flex-start;
+        }
+
+        .card .action-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+            border-top: 1px solid #f0e7e3;
+            padding-top: 10px;
+        }
+
+        .card .action-buttons button {
+            background: none;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 30px;
+            transition: 0.15s;
+            color: #7a6a65;
+        }
+
+        .card .action-buttons .edit-btn {
+            background: #f0e8e4;
+        }
+        .card .action-buttons .edit-btn:hover {
+            background: #ddd0ca;
+            color: #3e2e2a;
+        }
+
+        .card .action-buttons .delete-btn {
+            background: #f5e4e0;
+            color: #b05a4a;
+        }
+        .card .action-buttons .delete-btn:hover {
+            background: #eccbc4;
+            color: #8f3f30;
+        }
+
+        /* ===== 列表视图 ===== */
+        .table-wrapper {
+            overflow-x: auto;
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 0 4px 4px 4px;
+            box-shadow: 0 4px 16px rgba(140, 100, 85, 0.08);
+        }
+
+        .table-wrapper table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 900px;
+        }
+
+        .table-wrapper th {
+            background: #f4edeb;
+            color: #5f4b45;
+            font-weight: 600;
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 2px solid #e6d6d0;
+            white-space: nowrap;
+        }
+
+        .table-wrapper td {
+            padding: 10px 10px;
+            border-bottom: 1px solid #f0e7e3;
+            vertical-align: middle;
+        }
+
+        .table-wrapper tr:hover td {
+            background: #faf7f5;
+        }
+
+        .table-wrapper .warning-row td {
+            background: #ffeae8;
+        }
+        .table-wrapper .warning-row:hover td {
+            background: #fde0dc;
+        }
+
+        .table-wrapper .status-badge-table {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            background: #e8e0db;
+            color: #5f4b45;
+        }
+
+        .table-wrapper .warning-badge-table {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            background: rgba(191, 75, 58, 0.15);
+            color: #bf4b3a;
+            font-weight: 600;
+        }
+
+        .table-wrapper .normal-badge-table {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            background: #e6f0e8;
+            color: #3e7a5a;
+        }
+
+        .table-wrapper .action-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .table-wrapper .action-group button {
+            background: none;
+            border: 1px solid #dacfcb;
+            border-radius: 30px;
+            padding: 2px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.15s;
+            color: #5f4b45;
+            background: #f9f5f2;
+        }
+
+        .table-wrapper .action-group button:hover {
+            background: #e8dbd6;
+            border-color: #bea69d;
+        }
+
+        .table-wrapper .action-group .edit-btn-table {
+            background: #f0e8e4;
+            border-color: #dacfcb;
+        }
+        .table-wrapper .action-group .edit-btn-table:hover {
+            background: #ddd0ca;
+        }
+
+        .table-wrapper .action-group .delete-btn-table {
+            background: #f5e4e0;
+            border-color: #eccbc4;
+            color: #b05a4a;
+        }
+        .table-wrapper .action-group .delete-btn-table:hover {
+            background: #eccbc4;
+            color: #8f3f30;
+        }
+
+        .table-wrapper .qty-cell {
+            font-weight: 600;
+            font-size: 16px;
+            min-width: 60px;
+        }
+
+        .empty-msg {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #b9a59d;
+            padding: 60px 0;
+            font-size: 18px;
+        }
+
+        /* ===== 模态框 ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(60, 50, 45, 0.4);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 32px 36px;
+            max-width: 760px;
+            width: 92%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .modal-box h2 {
+            font-weight: 400;
+            color: #6b4e4a;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e6d6d0;
+            padding-bottom: 12px;
+        }
+
+        .modal-box .form-area-modal {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px 20px;
+        }
+
+        .modal-box .form-group {
+            flex: 1 0 130px;
+            min-width: 100px;
+        }
+
+        .modal-box .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            margin-top: 24px;
+            border-top: 1px solid #eee5e0;
+            padding-top: 20px;
+        }
+
+        .modal-box .modal-actions button {
+            padding: 10px 32px;
+            border-radius: 40px;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .modal-box .modal-actions .btn-save {
+            background: #c7a79b;
+            color: white;
+        }
+        .modal-box .modal-actions .btn-save:hover {
+            background: #b08b7e;
+        }
+
+        .modal-box .modal-actions .btn-cancel {
+            background: #f0e8e4;
+            color: #5f4b45;
+        }
+        .modal-box .modal-actions .btn-cancel:hover {
+            background: #e2d6d0;
+        }
+
+        @media (max-width: 640px) {
+            .form-area,
+            .filter-area {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+            }
+            .btn-add,
+            .btn-tool {
+                margin-left: 0;
+                width: 100%;
+                justify-content: center;
+            }
+            .toolbar-group {
+                margin-left: 0;
+                width: 100%;
+                flex-direction: column;
+            }
+            .filter-area .btn-clear-filter {
+                align-self: stretch;
+            }
+            .form-group {
+                flex: 1 1 auto;
+            }
+            .modal-box {
+                padding: 24px 20px;
+            }
+            .stats-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .view-toggle {
+                justify-content: center;
+            }
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🧴 Charis的小库房 <span>· 护肤品 · 化妆品 · 日用品</span></h1>
+
+    <!-- 添加表单 + 工具按钮 -->
+    <div class="form-area" id="formArea">
+        <div class="form-group">
+            <label for="itemName">物品名称</label>
+            <input type="text" id="itemName" placeholder="例如：神仙水" />
+        </div>
+        <div class="form-group">
+            <label for="itemCategory">大类</label>
+            <select id="itemCategory">
+                <option value="护肤品">护肤品</option>
+                <option value="化妆品">化妆品</option>
+                <option value="日用品">日用品</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="itemSubcategory">小类</label>
+            <select id="itemSubcategory"></select>
+        </div>
+        <div class="form-group">
+            <label for="itemBrand">品牌</label>
+            <input type="text" id="itemBrand" placeholder="例如：SK-II" />
+        </div>
+        <div class="form-group">
+            <label for="itemStatus">状态</label>
+            <select id="itemStatus">
+                <option value="未开">未开</option>
+                <option value="已用">已用</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="itemCapacity">容量</label>
+            <input type="text" id="itemCapacity" placeholder="例如：100ml" />
+        </div>
+        <div class="form-group">
+            <label for="itemRemark">备注 (最多20字)</label>
+            <input type="text" id="itemRemark" placeholder="例如：清爽型" maxlength="20" />
+        </div>
+        <div class="form-group">
+            <label for="itemDays">单件可用天数</label>
+            <input type="number" id="itemDays" placeholder="30" min="0" step="1" value="0" />
+        </div>
+        <div class="form-group">
+            <label for="itemQuantity">库存数量</label>
+            <input type="number" id="itemQuantity" value="1" min="0" step="1" />
+        </div>
+        <div class="form-group">
+            <label for="itemThreshold">预警阈值</label>
+            <input type="number" id="itemThreshold" value="2" min="0" step="1" />
+        </div>
+        <button class="btn-add" id="addBtn">➕ 添加物品</button>
+
+        <!-- 工具按钮组 -->
+        <div class="toolbar-group">
+            <button class="btn-tool" id="exportBtn">📤 导出备份</button>
+            <button class="btn-tool" id="importBtn">📥 导入备份</button>
+            <button class="btn-tool primary" id="toggleChartBtn">📊 统计图表</button>
+            <!-- 隐藏的导入文件选择器（JSON） -->
+            <input type="file" id="backupFileInput" accept=".json" style="display:none;" />
+        </div>
+    </div>
+
+    <!-- 筛选 + 搜索 -->
+    <div class="filter-area" id="filterArea">
+        <div class="filter-group">
+            <label for="filterCategory">大类</label>
+            <select id="filterCategory">
+                <option value="">全部</option>
+                <option value="护肤品">护肤品</option>
+                <option value="化妆品">化妆品</option>
+                <option value="日用品">日用品</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filterSubcategory">小类</label>
+            <select id="filterSubcategory">
+                <option value="">全部</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filterBrand">品牌</label>
+            <select id="filterBrand">
+                <option value="">全部</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filterStatus">状态</label>
+            <select id="filterStatus">
+                <option value="">全部</option>
+                <option value="未开">未开</option>
+                <option value="已用">已用</option>
+            </select>
+        </div>
+        <!-- 新增：搜索框 -->
+        <div class="filter-group" style="flex: 1 0 180px;">
+            <label for="searchInput">🔍 搜索</label>
+            <input type="text" id="searchInput" placeholder="名称 / 品牌 / 备注..." />
+        </div>
+        <button class="btn-clear-filter" id="clearFilterBtn">✕ 清除筛选</button>
+    </div>
+
+    <!-- 图表区域（默认隐藏） -->
+    <div class="chart-section" id="chartSection">
+        <div class="chart-header">
+            <h3>📊 库存统计概览</h3>
+            <button id="closeChartBtn">✕ 关闭图表</button>
+        </div>
+        <div class="chart-grid">
+            <div class="chart-box">
+                <h4>📌 大类分布</h4>
+                <canvas id="chartCategory"></canvas>
+            </div>
+            <div class="chart-box">
+                <h4>📌 状态分布</h4>
+                <canvas id="chartStatus"></canvas>
+            </div>
+            <div class="chart-box">
+                <h4>📌 大类库存总量</h4>
+                <canvas id="chartStock"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 统计和视图切换 -->
+    <div class="stats-bar">
+        <div class="stats" id="statsDisplay">
+            📦 总计 <span id="totalCount">0</span> 件物品
+            <span class="filtered-info" id="filteredInfo"></span>
+        </div>
+        <div class="view-toggle" id="viewToggle">
+            <button class="active" data-view="card">🃏 卡片视图</button>
+            <button data-view="list">📋 列表视图</button>
+        </div>
+    </div>
+
+    <!-- 视图容器 -->
+    <div id="viewContainer">
+        <div class="empty-msg">✨ 还没有物品，快来添加吧！</div>
+    </div>
+</div>
+
+<!-- ========== 编辑模态框 ========== -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <h2>✏️ 编辑物品</h2>
+        <div class="form-area-modal" id="editForm">
+            <div class="form-group">
+                <label for="editName">物品名称</label>
+                <input type="text" id="editName" placeholder="物品名称" />
+            </div>
+            <div class="form-group">
+                <label for="editCategory">大类</label>
+                <select id="editCategory">
+                    <option value="护肤品">护肤品</option>
+                    <option value="化妆品">化妆品</option>
+                    <option value="日用品">日用品</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="editSubcategory">小类</label>
+                <select id="editSubcategory"></select>
+            </div>
+            <div class="form-group">
+                <label for="editBrand">品牌</label>
+                <input type="text" id="editBrand" placeholder="品牌" />
+            </div>
+            <div class="form-group">
+                <label for="editStatus">状态</label>
+                <select id="editStatus">
+                    <option value="未开">未开</option>
+                    <option value="已用">已用</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="editCapacity">容量</label>
+                <input type="text" id="editCapacity" placeholder="例如：100ml" />
+            </div>
+            <div class="form-group">
+                <label for="editRemark">备注 (最多20字)</label>
+                <input type="text" id="editRemark" placeholder="备注" maxlength="20" />
+            </div>
+            <div class="form-group">
+                <label for="editDays">单件可用天数</label>
+                <input type="number" id="editDays" min="0" step="1" placeholder="30" />
+            </div>
+            <div class="form-group">
+                <label for="editQuantity">库存数量</label>
+                <input type="number" id="editQuantity" min="0" step="1" />
+            </div>
+            <div class="form-group">
+                <label for="editThreshold">预警阈值</label>
+                <input type="number" id="editThreshold" min="0" step="1" />
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" id="cancelEditBtn">取消</button>
+            <button class="btn-save" id="saveEditBtn">💾 保存修改</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        "use strict";
+
+        // ---------- 子类别映射 ----------
+        const subcategoryMap = {
+            '护肤品': ['卸妆', '洁面', '护肤水', '乳液', '眼霜', '面部精华', '局部精华', '面霜', '面膜'],
+            '化妆品': ['防晒', '妆前粉底', '遮瑕', '眉笔', '眼线', '睫毛膏', '唇膏', '化妆工具'],
+            '日用品': ['沐浴用品', '洗发护发', '身体润肤', '护手霜', '香水', '眼药水', '隐形眼镜', '牙刷牙膏']
+        };
+
+        let inventory = [];
+        let editingIndex = -1;
+        let currentView = 'card';
+        let chartInstances = {};
+
+        // ---------- 数据操作 ----------
+        function loadData() {
+            const stored = localStorage.getItem('myInventory');
+            if (stored) {
+                try {
+                    inventory = JSON.parse(stored);
+                    inventory = inventory.filter(item => item && typeof item === 'object');
+                    inventory.forEach(item => {
+                        if (!item.subcategory) item.subcategory = '';
+                        if (!item.brand) item.brand = '';
+                        if (!item.status) item.status = '未开';
+                        if (item.remark === undefined) item.remark = '';
+                        if (item.capacity === undefined) item.capacity = '';
+                        if (item.daysPerItem === undefined) item.daysPerItem = 0;
+                    });
+                } catch (e) {
+                    inventory = [];
+                }
+            } else {
+                inventory = [];
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('myInventory', JSON.stringify(inventory));
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return String(text).replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        // ---------- 更新下拉 ----------
+        function updateSubcategoryOptions(selectElement, categoryValue) {
+            const subList = subcategoryMap[categoryValue] || [];
+            selectElement.innerHTML = '';
+            if (selectElement.id === 'filterSubcategory') {
+                const allOpt = document.createElement('option');
+                allOpt.value = '';
+                allOpt.textContent = '全部';
+                selectElement.appendChild(allOpt);
+            }
+            subList.forEach(sub => {
+                const option = document.createElement('option');
+                option.value = sub;
+                option.textContent = sub;
+                selectElement.appendChild(option);
+            });
+        }
+
+        function updateAddSubcategory() {
+            const category = document.getElementById('itemCategory').value;
+            updateSubcategoryOptions(document.getElementById('itemSubcategory'), category);
+        }
+
+        function updateEditSubcategory() {
+            const category = document.getElementById('editCategory').value;
+            updateSubcategoryOptions(document.getElementById('editSubcategory'), category);
+        }
+
+        function updateFilterSubcategory() {
+            const category = document.getElementById('filterCategory').value;
+            updateSubcategoryOptions(document.getElementById('filterSubcategory'), category);
+            document.getElementById('filterSubcategory').value = '';
+        }
+
+        function populateFilterBrands() {
+            const brandSet = new Set();
+            inventory.forEach(item => {
+                if (item.brand && item.brand.trim()) {
+                    brandSet.add(item.brand.trim());
+                }
+            });
+            const select = document.getElementById('filterBrand');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">全部</option>';
+            const sorted = Array.from(brandSet).sort((a, b) => a.localeCompare(b));
+            sorted.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                select.appendChild(opt);
+            });
+            if (currentVal && brandSet.has(currentVal)) {
+                select.value = currentVal;
+            } else {
+                select.value = '';
+            }
+        }
+
+        // ---------- 过滤 + 搜索 ----------
+        function getFilteredItems() {
+            const cat = document.getElementById('filterCategory').value;
+            const sub = document.getElementById('filterSubcategory').value;
+            const brand = document.getElementById('filterBrand').value;
+            const status = document.getElementById('filterStatus').value;
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            return inventory.filter(item => {
+                if (cat && item.category !== cat) return false;
+                if (sub && item.subcategory !== sub) return false;
+                if (brand && item.brand !== brand) return false;
+                if (status && item.status !== status) return false;
+                if (search) {
+                    const name = (item.name || '').toLowerCase();
+                    const brandText = (item.brand || '').toLowerCase();
+                    const remark = (item.remark || '').toLowerCase();
+                    if (!name.includes(search) && !brandText.includes(search) && !remark.includes(search)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+        }
+
+        // ---------- 计算预计天数 ----------
+        function calcExpectedDays(item) {
+            const days = parseFloat(item.daysPerItem) || 0;
+            const qty = parseInt(item.quantity) || 0;
+            if (days > 0 && qty > 0) {
+                return days * qty;
+            }
+            return null;
+        }
+
+        // ========== 渲染函数 ==========
+        function render() {
+            const container = document.getElementById('viewContainer');
+            const totalSpan = document.getElementById('totalCount');
+            const filteredInfo = document.getElementById('filteredInfo');
+
+            const filtered = getFilteredItems();
+            const total = inventory.length;
+
+            totalSpan.textContent = total;
+            if (filtered.length === total) {
+                filteredInfo.textContent = '';
+            } else {
+                filteredInfo.textContent = `(当前筛选 ${filtered.length} 件)`;
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="empty-msg">✨ 没有匹配的物品，试试调整筛选条件吧</div>`;
+                // 渲染图表（即使为空，更新图表数据）
+                renderCharts();
+                return;
+            }
+
+            if (currentView === 'card') {
+                renderCardView(container, filtered);
+            } else {
+                renderListView(container, filtered);
+            }
+
+            // 每次渲染后更新图表（如果图表可见）
+            if (document.getElementById('chartSection').classList.contains('active')) {
+                renderCharts();
+            }
+        }
+
+        // ---------- 卡片视图 ----------
+        function renderCardView(container, items) {
+            let html = '<div class="cards-grid">';
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const originalIndex = inventory.indexOf(item);
+                if (originalIndex === -1) continue;
+
+                const isWarning = (item.quantity <= item.threshold);
+                const warningClass = isWarning ? 'warning' : '';
+
+                const name = escapeHtml(item.name || '未命名');
+                const category = escapeHtml(item.category || '其他');
+                const subcategory = escapeHtml(item.subcategory || '');
+                const brand = escapeHtml(item.brand || '');
+                const status = escapeHtml(item.status || '未开');
+                const capacity = escapeHtml(item.capacity || '');
+                const remark = escapeHtml(item.remark || '');
+                const qty = item.quantity;
+                const threshold = item.threshold;
+                const daysPerItem = item.daysPerItem || 0;
+                const expectedDays = calcExpectedDays(item);
+
+                let daysHtml = '';
+                if (expectedDays !== null && expectedDays > 0) {
+                    daysHtml = `<div class="days-row">📅 预计可用 ${expectedDays} 天</div>`;
+                } else if (daysPerItem > 0 && qty === 0) {
+                    daysHtml = `<div class="days-row">📅 预计可用 0 天 (库存为0)</div>`;
+                }
+
+                const capacityHtml = capacity ? `<div class="capacity">📏 ${capacity}</div>` : '';
+
+                html += `
+                    <div class="card ${warningClass}" data-index="${originalIndex}">
+                        <div class="name">${name}</div>
+                        <div class="category">${category}</div>
+                        <div class="meta-line">
+                            ${brand ? `<span class="brand">🏷️ ${brand}</span>` : ''}
+                            ${subcategory ? `<span class="subcategory">${subcategory}</span>` : ''}
+                        </div>
+                        <div class="status-badge">${status}</div>
+                        ${capacityHtml}
+                        <div class="remark">${remark ? '📝 ' + remark : ''}</div>
+                        <div class="info-row">
+                            <span class="label">库存</span>
+                            <span>${qty} 件</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">单件可用天数</span>
+                            <span>${daysPerItem > 0 ? daysPerItem + ' 天' : '—'}</span>
+                        </div>
+                        ${daysHtml}
+                        <div class="info-row">
+                            <span class="label">预警线</span>
+                            <span>≤ ${threshold}</span>
+                        </div>
+                        <div class="quantity-area">
+                            <span class="qty" id="qtyDisplay_${originalIndex}">${qty}</span>
+                            <div class="btn-group">
+                                <button class="btn-decr" data-index="${originalIndex}" title="消耗 -1">−</button>
+                                <button class="btn-incr" data-index="${originalIndex}" title="入库 +1">+</button>
+                            </div>
+                        </div>
+                        ${isWarning ? `<div class="warning-badge">⚠️ 库存不足</div>` : ''}
+                        <div class="action-buttons">
+                            <button class="edit-btn" data-index="${originalIndex}" title="编辑物品">✏️ 编辑</button>
+                            <button class="delete-btn" data-index="${originalIndex}" title="删除物品">🗑️ 删除</button>
+                        </div>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // ---------- 列表视图 ----------
+        function renderListView(container, items) {
+            let html = `<div class="table-wrapper"><table>
+                <thead>
+                    <tr>
+                        <th>名称</th>
+                        <th>大类</th>
+                        <th>小类</th>
+                        <th>品牌</th>
+                        <th>状态</th>
+                        <th>容量</th>
+                        <th>备注</th>
+                        <th>库存</th>
+                        <th>单件天数</th>
+                        <th>预计天数</th>
+                        <th>预警线</th>
+                        <th>预警状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const originalIndex = inventory.indexOf(item);
+                if (originalIndex === -1) continue;
+
+                const isWarning = (item.quantity <= item.threshold);
+                const rowClass = isWarning ? 'warning-row' : '';
+
+                const name = escapeHtml(item.name || '未命名');
+                const category = escapeHtml(item.category || '其他');
+                const subcategory = escapeHtml(item.subcategory || '');
+                const brand = escapeHtml(item.brand || '');
+                const status = escapeHtml(item.status || '未开');
+                const capacity = escapeHtml(item.capacity || '');
+                const remark = escapeHtml(item.remark || '');
+                const qty = item.quantity;
+                const threshold = item.threshold;
+                const daysPerItem = item.daysPerItem || 0;
+                const expectedDays = calcExpectedDays(item);
+                const expectedDisplay = (expectedDays !== null && expectedDays > 0) ? expectedDays + ' 天' : (daysPerItem > 0 && qty === 0 ? '0 天' : '—');
+
+                const warningText = isWarning ? `<span class="warning-badge-table">⚠️ 库存不足</span>` :
+                    `<span class="normal-badge-table">正常</span>`;
+
+                html += `
+                    <tr class="${rowClass}">
+                        <td><strong>${name}</strong></td>
+                        <td>${category}</td>
+                        <td>${subcategory || '—'}</td>
+                        <td>${brand || '—'}</td>
+                        <td><span class="status-badge-table">${status}</span></td>
+                        <td>${capacity || '—'}</td>
+                        <td>${remark || '—'}</td>
+                        <td class="qty-cell">${qty}</td>
+                        <td>${daysPerItem > 0 ? daysPerItem + ' 天' : '—'}</td>
+                        <td>${expectedDisplay}</td>
+                        <td>≤ ${threshold}</td>
+                        <td>${warningText}</td>
+                        <td>
+                            <div class="action-group">
+                                <button class="btn-decr" data-index="${originalIndex}" title="消耗 -1">−1</button>
+                                <button class="btn-incr" data-index="${originalIndex}" title="入库 +1">+1</button>
+                                <button class="edit-btn-table" data-index="${originalIndex}" title="编辑">✏️</button>
+                                <button class="delete-btn-table" data-index="${originalIndex}" title="删除">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += `</tbody></table></div>`;
+            container.innerHTML = html;
+        }
+
+        // ========== 图表统计 ==========
+        function renderCharts() {
+            const catCount = { '护肤品': 0, '化妆品': 0, '日用品': 0 };
+            const statusCount = { '未开': 0, '已用': 0 };
+            const catStock = { '护肤品': 0, '化妆品': 0, '日用品': 0 };
+
+            inventory.forEach(item => {
+                if (item.category && catCount.hasOwnProperty(item.category)) {
+                    catCount[item.category]++;
+                    catStock[item.category] += (parseInt(item.quantity) || 0);
+                }
+                if (item.status && statusCount.hasOwnProperty(item.status)) {
+                    statusCount[item.status]++;
+                }
+            });
+
+            // 准备图表数据
+            const catLabels = Object.keys(catCount);
+            const catValues = Object.values(catCount);
+            const catColors = ['#c7a79b', '#b8b0a8', '#a8b8b0'];
+
+            const statusLabels = Object.keys(statusCount);
+            const statusValues = Object.values(statusCount);
+            const statusColors = ['#b8a8a0', '#a0b8a8'];
+
+            const stockLabels = Object.keys(catStock);
+            const stockValues = Object.values(catStock);
+
+            // 销毁旧图表
+            if (chartInstances.category) { chartInstances.category.destroy();
+                chartInstances.category = null; }
+            if (chartInstances.status) { chartInstances.status.destroy();
+                chartInstances.status = null; }
+            if (chartInstances.stock) { chartInstances.stock.destroy();
+                chartInstances.stock = null; }
+
+            // 创建新图表
+            const ctx1 = document.getElementById('chartCategory').getContext('2d');
+            chartInstances.category = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: catLabels,
+                    datasets: [{ data: catValues, backgroundColor: catColors, borderWidth: 0 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10 } }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('chartStatus').getContext('2d');
+            chartInstances.status = new Chart(ctx2, {
+                type: 'pie',
+                data: {
+                    labels: statusLabels,
+                    datasets: [{ data: statusValues, backgroundColor: statusColors, borderWidth: 0 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10 } }
+                    }
+                }
+            });
+
+            const ctx3 = document.getElementById('chartStock').getContext('2d');
+            chartInstances.stock = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: stockLabels,
+                    datasets: [{
+                        label: '总库存量 (件)',
+                        data: stockValues,
+                        backgroundColor: '#c7a79b',
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f0e7e3' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // ========== 导出备份 ==========
+        function exportBackup() {
+            if (inventory.length === 0) {
+                alert('当前库存为空，无需备份。');
+                return;
+            }
+            const dataStr = JSON.stringify(inventory, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const date = new Date().toISOString().slice(0, 10);
+            a.download = `charis_inventory_backup_${date}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ========== 导入备份 ==========
+        function importBackup(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (!Array.isArray(importedData) || importedData.length === 0) {
+                        alert('备份文件无效或为空。');
+                        return;
+                    }
+
+                    const confirmMsg = `将导入 ${importedData.length} 条数据。\n\n当前有 ${inventory.length} 条数据。\n\n点击"确定"将替换所有现有数据，点击"取消"则取消导入。`;
+                    if (!confirm(confirmMsg)) return;
+
+                    // 替换数据
+                    inventory = importedData;
+                    // 清理无效项
+                    inventory = inventory.filter(item => item && typeof item === 'object');
+                    inventory.forEach(item => {
+                        if (!item.subcategory) item.subcategory = '';
+                        if (!item.brand) item.brand = '';
+                        if (!item.status) item.status = '未开';
+                        if (item.remark === undefined) item.remark = '';
+                        if (item.capacity === undefined) item.capacity = '';
+                        if (item.daysPerItem === undefined) item.daysPerItem = 0;
+                    });
+
+                    saveData();
+                    populateFilterBrands();
+                    render();
+                    alert(`成功导入 ${inventory.length} 条数据！`);
+                } catch (err) {
+                    alert('解析备份文件失败，请确认文件格式正确。错误信息：' + err.message);
+                    console.error(err);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ---------- 业务逻辑（添加、调整、删除、编辑） ----------
+        function addItem() {
+            const nameInput = document.getElementById('itemName');
+            const categorySelect = document.getElementById('itemCategory');
+            const subSelect = document.getElementById('itemSubcategory');
+            const brandInput = document.getElementById('itemBrand');
+            const statusSelect = document.getElementById('itemStatus');
+            const capacityInput = document.getElementById('itemCapacity');
+            const remarkInput = document.getElementById('itemRemark');
+            const daysInput = document.getElementById('itemDays');
+            const quantityInput = document.getElementById('itemQuantity');
+            const thresholdInput = document.getElementById('itemThreshold');
+
+            const name = nameInput.value.trim();
+            if (!name) {
+                alert('请填写物品名称');
+                nameInput.focus();
+                return;
+            }
+
+            const category = categorySelect.value;
+            const subcategory = subSelect.value;
+            const brand = brandInput.value.trim();
+            const status = statusSelect.value;
+            const capacity = capacityInput.value.trim();
+            const remark = remarkInput.value.trim().slice(0, 20);
+            let daysPerItem = parseFloat(daysInput.value);
+            if (isNaN(daysPerItem) || daysPerItem < 0) daysPerItem = 0;
+            let quantity = parseInt(quantityInput.value, 10);
+            if (isNaN(quantity) || quantity < 0) quantity = 0;
+            let threshold = parseInt(thresholdInput.value, 10);
+            if (isNaN(threshold) || threshold < 0) threshold = 0;
+
+            const newItem = {
+                id: generateId(),
+                name: name,
+                category: category,
+                subcategory: subcategory,
+                brand: brand,
+                status: status,
+                capacity: capacity,
+                remark: remark,
+                daysPerItem: daysPerItem,
+                quantity: quantity,
+                threshold: threshold,
+                unit: '件'
+            };
+
+            inventory.push(newItem);
+            saveData();
+            populateFilterBrands();
+            render();
+
+            nameInput.value = '';
+            brandInput.value = '';
+            capacityInput.value = '';
+            remarkInput.value = '';
+            daysInput.value = '0';
+            quantityInput.value = '1';
+            thresholdInput.value = '2';
+            nameInput.focus();
+        }
+
+        function importFromExcel(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet);
+
+                    if (!rows || rows.length === 0) {
+                        alert('Excel文件为空或格式不正确。');
+                        return;
+                    }
+
+                    const requiredCols = ['名称', '大类', '数量', '阈值'];
+                    const firstRow = rows[0];
+                    const missing = requiredCols.filter(col => !(col in firstRow));
+                    if (missing.length > 0) {
+                        alert(`Excel缺少以下必填列：${missing.join('、')}。请确保列名与要求一致。`);
+                        return;
+                    }
+
+                    let addedCount = 0;
+                    let skipCount = 0;
+
+                    rows.forEach((row) => {
+                        const name = String(row['名称'] || '').trim();
+                        const category = String(row['大类'] || '').trim();
+                        const subcategory = String(row['小类'] || '').trim();
+                        const brand = String(row['品牌'] || '').trim();
+                        let status = String(row['状态'] || '未开').trim();
+                        const capacity = String(row['容量'] || '').trim();
+                        const remark = String(row['备注'] || '').trim().slice(0, 20);
+                        let daysPerItem = parseFloat(row['单件可用天数']) || 0;
+                        let quantity = parseFloat(row['数量']);
+                        let threshold = parseFloat(row['阈值']);
+
+                        if (!name || !category) {
+                            skipCount++;
+                            return;
+                        }
+
+                        const validCategories = ['护肤品', '化妆品', '日用品'];
+                        if (!validCategories.includes(category)) {
+                            skipCount++;
+                            return;
+                        }
+
+                        if (isNaN(quantity) || quantity < 0) quantity = 0;
+                        if (isNaN(threshold) || threshold < 0) threshold = 0;
+                        if (daysPerItem < 0) daysPerItem = 0;
+                        if (status !== '未开' && status !== '已用') status = '未开';
+
+                        const newItem = {
+                            id: generateId(),
+                            name: name,
+                            category: category,
+                            subcategory: subcategory,
+                            brand: brand,
+                            status: status,
+                            capacity: capacity,
+                            remark: remark,
+                            daysPerItem: daysPerItem,
+                            quantity: quantity,
+                            threshold: threshold,
+                            unit: '件'
+                        };
+                        inventory.push(newItem);
+                        addedCount++;
+                    });
+
+                    saveData();
+                    populateFilterBrands();
+                    render();
+                    alert(`导入完成！成功添加 ${addedCount} 条，跳过 ${skipCount} 条。`);
+                } catch (err) {
+                    alert('解析Excel失败，请确认文件格式正确。错误信息：' + err.message);
+                    console.error(err);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function adjustQuantity(index, delta) {
+            if (index < 0 || index >= inventory.length) return;
+            const item = inventory[index];
+            let newQty = item.quantity + delta;
+            if (newQty < 0) newQty = 0;
+            item.quantity = newQty;
+            saveData();
+            render();
+        }
+
+        function deleteItem(index) {
+            if (index < 0 || index >= inventory.length) return;
+            const name = inventory[index].name || '物品';
+            if (confirm(`确定要删除「${name}」吗？`)) {
+                inventory.splice(index, 1);
+                saveData();
+                populateFilterBrands();
+                render();
+            }
+        }
+
+        function openEditModal(index) {
+            if (index < 0 || index >= inventory.length) return;
+            editingIndex = index;
+            const item = inventory[index];
+
+            document.getElementById('editName').value = item.name || '';
+            document.getElementById('editCategory').value = item.category || '护肤品';
+            document.getElementById('editBrand').value = item.brand || '';
+            document.getElementById('editStatus').value = item.status || '未开';
+            document.getElementById('editCapacity').value = item.capacity || '';
+            document.getElementById('editRemark').value = item.remark || '';
+            document.getElementById('editDays').value = item.daysPerItem || 0;
+            document.getElementById('editQuantity').value = item.quantity;
+            document.getElementById('editThreshold').value = item.threshold;
+
+            updateEditSubcategory();
+            const subSelect = document.getElementById('editSubcategory');
+            if (item.subcategory) {
+                const options = subSelect.options;
+                let found = false;
+                for (let i = 0; i < options.length; i++) {
+                    if (options[i].value === item.subcategory) {
+                        subSelect.selectedIndex = i;
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found && options.length > 0) subSelect.selectedIndex = 0;
+            } else {
+                if (subSelect.options.length > 0) subSelect.selectedIndex = 0;
+            }
+
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+            editingIndex = -1;
+        }
+
+        function saveEdit() {
+            if (editingIndex < 0 || editingIndex >= inventory.length) {
+                alert('编辑数据异常，请重试。');
+                return;
+            }
+
+            const name = document.getElementById('editName').value.trim();
+            if (!name) {
+                alert('物品名称不能为空。');
+                return;
+            }
+
+            const category = document.getElementById('editCategory').value;
+            const subcategory = document.getElementById('editSubcategory').value;
+            const brand = document.getElementById('editBrand').value.trim();
+            const status = document.getElementById('editStatus').value;
+            const capacity = document.getElementById('editCapacity').value.trim();
+            const remark = document.getElementById('editRemark').value.trim().slice(0, 20);
+            let daysPerItem = parseFloat(document.getElementById('editDays').value);
+            if (isNaN(daysPerItem) || daysPerItem < 0) daysPerItem = 0;
+            let quantity = parseInt(document.getElementById('editQuantity').value, 10);
+            if (isNaN(quantity) || quantity < 0) quantity = 0;
+            let threshold = parseInt(document.getElementById('editThreshold').value, 10);
+            if (isNaN(threshold) || threshold < 0) threshold = 0;
+
+            const item = inventory[editingIndex];
+            item.name = name;
+            item.category = category;
+            item.subcategory = subcategory;
+            item.brand = brand;
+            item.status = status;
+            item.capacity = capacity;
+            item.remark = remark;
+            item.daysPerItem = daysPerItem;
+            item.quantity = quantity;
+            item.threshold = threshold;
+
+            saveData();
+            populateFilterBrands();
+            render();
+            closeEditModal();
+        }
+
+        // ---------- 清除筛选 ----------
+        function clearFilters() {
+            document.getElementById('filterCategory').value = '';
+            document.getElementById('filterSubcategory').value = '';
+            document.getElementById('filterBrand').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('searchInput').value = '';
+            updateFilterSubcategory();
+            render();
+        }
+
+        // ---------- 视图切换 ----------
+        function setView(view) {
+            currentView = view;
+            document.querySelectorAll('.view-toggle button').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === view);
+            });
+            render();
+        }
+
+        // ========== 图表显示/隐藏 ==========
+        function toggleChart() {
+            const section = document.getElementById('chartSection');
+            section.classList.toggle('active');
+            if (section.classList.contains('active')) {
+                // 显示时渲染图表
+                renderCharts();
+            } else {
+                // 隐藏时销毁图表释放内存
+                if (chartInstances.category) { chartInstances.category.destroy();
+                    chartInstances.category = null; }
+                if (chartInstances.status) { chartInstances.status.destroy();
+                    chartInstances.status = null; }
+                if (chartInstances.stock) { chartInstances.stock.destroy();
+                    chartInstances.stock = null; }
+            }
+        }
+
+        // ========== 事件绑定 ==========
+        function setupEventListeners() {
+            // 表单大类切换
+            document.getElementById('itemCategory').addEventListener('change', updateAddSubcategory);
+            document.getElementById('editCategory').addEventListener('change', updateEditSubcategory);
+
+            // 筛选事件（含搜索）
+            document.getElementById('filterCategory').addEventListener('change', function() {
+                updateFilterSubcategory();
+                render();
+            });
+            document.getElementById('filterSubcategory').addEventListener('change', render);
+            document.getElementById('filterBrand').addEventListener('change', render);
+            document.getElementById('filterStatus').addEventListener('change', render);
+            document.getElementById('searchInput').addEventListener('input', render);
+            document.getElementById('clearFilterBtn').addEventListener('click', clearFilters);
+
+            // 视图切换
+            document.getElementById('viewToggle').addEventListener('click', function(e) {
+                const btn = e.target.closest('button');
+                if (!btn || !btn.dataset.view) return;
+                if (btn.dataset.view === currentView) return;
+                setView(btn.dataset.view);
+            });
+
+            // 图表切换
+            document.getElementById('toggleChartBtn').addEventListener('click', toggleChart);
+            document.getElementById('closeChartBtn').addEventListener('click', function() {
+                if (document.getElementById('chartSection').classList.contains('active')) {
+                    toggleChart();
+                }
+            });
+
+            // 导出备份
+            document.getElementById('exportBtn').addEventListener('click', exportBackup);
+
+            // 导入备份（触发文件选择器）
+            document.getElementById('importBtn').addEventListener('click', function() {
+                document.getElementById('backupFileInput').click();
+            });
+            document.getElementById('backupFileInput').addEventListener('change', function(e) {
+                if (this.files && this.files.length > 0) {
+                    const file = this.files[0];
+                    const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+                    if (ext !== '.json') {
+                        alert('请选择 .json 备份文件');
+                        this.value = '';
+                        return;
+                    }
+                    importBackup(file);
+                    this.value = '';
+                }
+            });
+
+            // 事件委托：卡片和列表的操作按钮
+            const container = document.getElementById('viewContainer');
+            container.addEventListener('click', function(e) {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const index = target.getAttribute('data-index');
+                if (index === null) return;
+                const idx = parseInt(index, 10);
+
+                if (target.classList.contains('btn-incr')) {
+                    adjustQuantity(idx, 1);
+                    e.preventDefault();
+                    return;
+                }
+                if (target.classList.contains('btn-decr')) {
+                    adjustQuantity(idx, -1);
+                    e.preventDefault();
+                    return;
+                }
+                if (target.classList.contains('delete-btn') || target.classList.contains('delete-btn-table')) {
+                    deleteItem(idx);
+                    e.preventDefault();
+                    return;
+                }
+                if (target.classList.contains('edit-btn') || target.classList.contains('edit-btn-table')) {
+                    openEditModal(idx);
+                    e.preventDefault();
+                    return;
+                }
+            });
+
+            // 添加按钮
+            document.getElementById('addBtn').addEventListener('click', function(e) {
+                addItem();
+                e.preventDefault();
+            });
+
+            document.getElementById('itemName').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addItem();
+                }
+            });
+
+            // 输入限制
+            document.getElementById('itemQuantity').addEventListener('change', function() {
+                let val = parseInt(this.value, 10);
+                if (isNaN(val) || val < 0) this.value = 0;
+            });
+            document.getElementById('itemThreshold').addEventListener('change', function() {
+                let val = parseInt(this.value, 10);
+                if (isNaN(val) || val < 0) this.value = 0;
+            });
+            document.getElementById('itemDays').addEventListener('change', function() {
+                let val = parseFloat(this.value);
+                if (isNaN(val) || val < 0) this.value = 0;
+            });
+
+            // Excel导入（原有）
+            document.getElementById('importBtn').addEventListener('click', function() {
+                document.getElementById('fileInput').click();
+            });
+            // 注意：原有的fileInput是用于Excel的，我在这里补上事件
+            // 但代码里之前有 fileInput 监听，为了不冲突，我移到外部。
+            // 实际上之前的代码中已有 fileInput 监听，但如果丢失，这里重写。
+            // 由于我们新增了 backupFileInput，需要明确区分。
+            // 但原代码有 fileInput，我在此处重新挂载确保。
+            const excelInput = document.getElementById('fileInput');
+            if (excelInput) {
+                excelInput.addEventListener('change', function(e) {
+                    if (this.files && this.files.length > 0) {
+                        const file = this.files[0];
+                        const validTypes = ['.xlsx', '.xls', '.csv'];
+                        const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+                        if (!validTypes.includes(ext)) {
+                            alert('请选择 .xlsx, .xls 或 .csv 文件');
+                            this.value = '';
+                            return;
+                        }
+                        importFromExcel(file);
+                        this.value = '';
+                    }
+                });
+            }
+
+            // 编辑模态框
+            document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+            document.getElementById('saveEditBtn').addEventListener('click', saveEdit);
+            document.getElementById('editModal').addEventListener('click', function(e) {
+                if (e.target === this) closeEditModal();
+            });
+
+            const editInputs = document.querySelectorAll('#editForm input, #editForm select');
+            editInputs.forEach(input => {
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        saveEdit();
+                    }
+                });
+            });
+        }
+
+        // ---------- 初始化 ----------
+        function init() {
+            loadData();
+            updateAddSubcategory();
+            updateFilterSubcategory();
+            populateFilterBrands();
+            currentView = 'card';
+            document.querySelector('.view-toggle button[data-view="card"]').classList.add('active');
+            render();
+            setupEventListeners();
+
+            // 如果一开始有数据且图表默认隐藏，不渲染图表，等用户点击显示
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
